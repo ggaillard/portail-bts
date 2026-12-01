@@ -1,4 +1,4 @@
-// ── Orientation SISR / SLAM — la carte de Bilan (02/12/2026) ──────────────
+// ── Orientation SISR / SLAM et positionnement S1 — la carte de Bilan (02/12/2026) ──
 //
 // Le questionnaire se passe hors du portail, dans l'outil « Mon parcours »
 // (BTS-positionnement-parcours/orientation.html), qui dépose les réponses par
@@ -23,6 +23,18 @@ import { telechargerCsv } from './exporter.js';
 var PROFILS = ["SISR marqué", "plutôt SISR", "mixte", "plutôt SLAM", "SLAM marqué"];
 var CHOIX = { A: "SISR", B: "SLAM", C: "hésite" };
 var CERT = { A: "pas du tout", B: "un peu", C: "assez", D: "tout à fait" };
+// Le positionnement du semestre 1 (pos-*), déposé avec l'orientation : A = niveau 0 … E = niveau 4.
+var COMPS_POS = [["web", "Web et applications"], ["data", "Données"],
+                 ["devops", "DevOps : Git, CI/CD, conteneurs"], ["secu", "Sécurité et conformité"]];
+var NIVEAUX = ["A", "B", "C", "D", "E"].map(function(l, i){ return [l, "niveau " + i]; });
+function niveauPos(l){ return l ? l.charCodeAt(0) - 65 : null; }
+
+// Le positionnement de la classe : une série de barres par compétence. Sans numéro.
+function blocsPositionnement(d){
+  var pos = d.positionnement || {};
+  return COMPS_POS.filter(function(c){ return Object.keys(pos[c[0]] || {}).length; })
+                  .map(function(c){ return barresOrientation("Positionnement · " + c[1], NIVEAUX, pos[c[0]]); });
+}
 
 function chargerOrientation(classes){
   var carte = $("carte-orientation"), z = $("or-classes");
@@ -82,6 +94,8 @@ function ecartsOrientation(e){
     r.push("penche SLAM sans ordinateur à lui à la maison");
   if (e.choix === "C") r.push("hésite");
   if (e.certitude === "A" || e.certitude === "B") r.push("peu sûr de son choix (" + CERT[e.certitude] + ")");
+  var zeros = COMPS_POS.filter(function(c){ return e.pos && e.pos[c[0]] === "A"; }).length;
+  if (zeros >= 2) r.push("positionnement : niveau 0 dans " + zeros + " compétences sur 4");
   return r;
 }
 
@@ -116,6 +130,7 @@ function remplirOrientation(bloc, c, d){
     PROFILS.map(function(l, i){ return [String.fromCharCode(65 + i), l]; }), d.profils || {}));
   bloc.appendChild(barresOrientation("Choix provisoire déclaré",
     [["A", "SISR"], ["B", "SLAM"], ["C", "j'hésite"]], d.choix || {}));
+  blocsPositionnement(d).forEach(function(b){ bloc.appendChild(b); });
 
   // 2. Ce qui ne se projette pas.
   var aVoir = faits.map(function(e){ return { e: e, r: ecartsOrientation(e) }; })
@@ -145,21 +160,26 @@ function remplirOrientation(bloc, c, d){
   sc.setAttribute("aria-label", "Orientation élève par élève");
   var t = document.createElement("table");
   t.innerHTML = "<thead><tr><th>Élève</th><th>Profil</th><th>Choix</th><th>Certitude</th>" +
-                "<th>Métier visé</th><th>Après le BTS</th><th>Le</th></tr></thead><tbody></tbody>";
+                "<th>Niveaux W · D · O · S</th><th>Métier visé</th><th>Après le BTS</th><th>Le</th></tr></thead><tbody></tbody>";
   var lignesCsv = [["Classe", "Numéro", "Nom", "Profil", "Part SLAM", "Choix", "Certitude",
-                    "Métier visé", "Après le BTS", "Ordinateur", "À voir", "Envoyé le"]];
+                    "Niv. web", "Niv. données", "Niv. DevOps", "Niv. sécurité", "Métier visé", "Après le BTS", "Ordinateur", "À voir", "Envoyé le"]];
   function libelleOrientation(cle, l){ var o = lib[cle] || []; return l ? (o[l.charCodeAt(0) - 65] || l) : ""; }
+  function niveauxTexte(e){
+    return COMPS_POS.map(function(c){ var n = niveauPos(e.pos && e.pos[c[0]]); return n === null ? "–" : String(n); }).join(" · ");
+  }
   faits.forEach(function(e){
     var tr = document.createElement("tr");
     var cells = [nomOrientation(c, e.numero),
                  PROFILS[e.profil.charCodeAt(0) - 65] + (e.pct ? " · " + e.pct + " % SLAM" : ""),
-                 CHOIX[e.choix] || "", CERT[e.certitude] || "",
+                 CHOIX[e.choix] || "", CERT[e.certitude] || "", niveauxTexte(e),
                  libelleOrientation("or-13", e.metier), libelleOrientation("or-11", e.apres), e.le ? dateCourte(e.le) : ""];
     cells.forEach(function(v){ var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
     t.querySelector("tbody").appendChild(tr);
     lignesCsv.push([c.code, e.numero, nomDe(c.code, e.numero) || "", PROFILS[e.profil.charCodeAt(0) - 65],
-                    e.pct || "", CHOIX[e.choix] || "", CERT[e.certitude] || "", libelleOrientation("or-13", e.metier),
-                    libelleOrientation("or-11", e.apres), libelleOrientation("or-14", e.ordi), ecartsOrientation(e).join(" ; "), e.le || ""]);
+                    e.pct || "", CHOIX[e.choix] || "", CERT[e.certitude] || ""].concat(
+                    COMPS_POS.map(function(c){ var n = niveauPos(e.pos && e.pos[c[0]]); return n === null ? "" : n; }),
+                    [libelleOrientation("or-13", e.metier),
+                    libelleOrientation("or-11", e.apres), libelleOrientation("or-14", e.ordi), ecartsOrientation(e).join(" ; "), e.le || ""]));
   });
   sc.appendChild(t);
   det.appendChild(sc);
@@ -192,12 +212,12 @@ function projeterOrientation(c, depuis){
   f.style.cssText = "position:absolute;top:2vh;right:2vw";
   f.addEventListener("click", fermerProjoOrientation);
   var h = document.createElement("h2");
-  h.textContent = "SISR ou SLAM ? Les profils de la classe";
+  h.textContent = "La classe : positionnement et profils SISR / SLAM";
   h.style.cssText = "font-size:2.6rem;margin:0 0 .3em";
   var compte = document.createElement("p");
   compte.style.cssText = "margin:0 0 1em;font-size:1.4rem";
   var corps = document.createElement("div");
-  corps.style.cssText = "display:grid;gap:2rem 4rem;grid-template-columns:repeat(auto-fit,minmax(22rem,1fr))";
+  corps.style.cssText = "display:grid;gap:1rem 3rem;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))";
   z.appendChild(f); z.appendChild(h); z.appendChild(compte); z.appendChild(corps);
   document.body.appendChild(z);
   function lireProjoOrientation(){
@@ -210,11 +230,11 @@ function projeterOrientation(c, depuis){
          PROFILS.map(function(l, i){ return [String.fromCharCode(65 + i), l]; }), d.profils || {}),
        barresOrientation("Choix provisoire déclaré",
          [["A", "SISR"], ["B", "SLAM"], ["C", "j'hésite"]], d.choix || {})
-      ].forEach(function(b){
+      ].concat(blocsPositionnement(d)).forEach(function(b){
         b.style.borderTop = "0";
-        b.querySelectorAll(".jalon").forEach(function(l){ l.style.fontSize = "1.5rem"; l.style.padding = ".4rem 0"; });
-        b.querySelectorAll(".jalon-b").forEach(function(x){ x.style.height = "1.1rem"; });
-        b.querySelector(".cn-int").style.fontSize = "1.7rem";
+        b.querySelectorAll(".jalon").forEach(function(l){ l.style.fontSize = "1.25rem"; l.style.padding = ".15rem 0"; });
+        b.querySelectorAll(".jalon-b").forEach(function(x){ x.style.height = ".9rem"; });
+        b.querySelector(".cn-int").style.fontSize = "1.35rem";
         corps.appendChild(b);
       });
     });
