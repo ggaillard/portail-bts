@@ -23,7 +23,7 @@ PREFIXE = '20261114140'
 SORTIES = (PREFIXE + '000_bts1_seance7.sql', PREFIXE + '100_bts1_seance7_debriefing.sql',
            PREFIXE + '200_bts1_seance7_passages.sql', PREFIXE + '300_bts1_seance7_fil.sql')
 TITRE = 'Séance 7 - Tous les tests étaient verts : vulnérabilité, menace, risque'
-CRENEAU = ('2026-11-25 12:00:00', '2026-11-25 13:00:00')   # heure de Paris
+CRENEAU = ('2026-11-25 12:00:00', '2026-11-25 12:50:00')   # heure de Paris
 
 def trace():
     for nom in ('BTS1 S1 B1 DEV', 'BTS1_S1_B1_DEV', 'b1', 'sup'):

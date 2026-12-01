@@ -24,6 +24,7 @@ recompte ses chiffres et échoue quand le document a vieilli.
 | `afaire.js` | « Ce qui bloque » : la carte épinglée et ses gestes |
 | `appel.js` | l'appel du jour, l'humeur, l'assiduité, les numéros absents |
 | `enquetes.js` | « Faisons connaissance » (98) et « Recherche de stage » (97) |
+| `orientation.js` | « Orientation SISR / SLAM » (96, BTS1) : répartition projetable, « À voir en entretien », CSV. Les réponses viennent de l'outil *Mon parcours* (`BTS-positionnement-parcours/orientation.html`) par `deposer_orientation()` ; chargée avec la connaissance (02/12) |
 | `ensemble.js` | le semestre et les projets |
 | `controle.js` | le contrôle d'entrée, des deux côtés de l'écran |
 | `seance.js` | lire le pré-vol, démarrer / clore, rafraîchir, chiffres, élève par élève |

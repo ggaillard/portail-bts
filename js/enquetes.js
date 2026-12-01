@@ -27,12 +27,17 @@ import { $, sb, erreur, typo, dateCourte, nomDe } from './socle.js';
 // dépouille avec la même rangée de numéros qu'une présence, et la dupliquer
 // ferait deux façons d'afficher la même chose.
 import { ligneNumeros, numerosAbsents } from './appel.js';
+// L'orientation SISR / SLAM (séance 96) se dépouille au même moment que la
+// connaissance, avec les mêmes classes : elle se charge avec elle, ce qui
+// évite d'ajouter un appel à app.js, qui n'a plus le droit de grossir.
+import { chargerOrientation } from './orientation.js';
 
 // Une répartition par question, et sous chaque option les numéros de ceux qui
 // l'ont choisie : c'est ce qui distingue un camembert d'une information. Savoir
 // que trois étudiants n'ont pas d'ordinateur ne sert à rien si on ignore
 // lesquels.
 function chargerConnaissance(classes){
+  chargerOrientation(classes);
   var carte = $("carte-connaissance"), z = $("conn-classes");
   z.innerHTML = "";
   carte.hidden = true;

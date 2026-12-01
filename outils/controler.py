@@ -203,7 +203,10 @@ def _concepts(p, t, en_base, qs):
 
 MOTS_PAR_MINUTE = 200
 LECTURE_MAX = 14          # minutes
-ACTES_MIN, ACTES_MAX = 35, 52
+# 24/11 : plancher abaissé de 35 à 30. La séance 7 du BTS1 tient en 50 min,
+# dont 10 min de copie papier en fin d'heure : 31 min d'actes y sont un état
+# voulu, pas une trace trop courte.
+ACTES_MIN, ACTES_MAX = 30, 52
 
 
 def pedagogie(racine, supports):
