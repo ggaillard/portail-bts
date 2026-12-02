@@ -37,6 +37,20 @@ var ORIENTATION = "https://ggaillard.github.io/BTS-positionnement-parcours/orien
 var PARCOURS = "https://ggaillard.github.io/BTS-positionnement-parcours/#bts1-s1";
 let carteOrientation = null;
 let orientationLue = false;
+function poserCarteOrientation(){
+  var esp = $("espace-etu");
+  if (!esp || !carteOrientation) return;
+  var ident = esp.querySelector(".ident");
+  if (carteOrientation.parentNode !== esp) esp.insertBefore(carteOrientation, ident ? ident.nextSibling : esp.firstChild);
+}
+// L'espace étudiant s'ouvre après la connexion : on regarde toutes les 2 s,
+// tant que la carte n'est pas posée, si un étudiant est là.
+var veilleOrientation = setInterval(function(){
+  if (carteOrientation) { poserCarteOrientation(); clearInterval(veilleOrientation); return; }
+  var esp = $("espace-etu");
+  if (esp && !esp.hidden) lireOrientation();
+}, 2000);
+
 function lireOrientation(){
   if (orientationLue || !sb) return;
   orientationLue = true;
@@ -50,21 +64,23 @@ function lireOrientation(){
     if (!l || !l.length || !/^orientation/i.test(l[0].titre || "")) return;
     var c = document.createElement("div");
     c.className = "card mo-orientation";
-    c.innerHTML = "<h3></h3><p class=\"hint\"></p><p class=\"mo-liens\"></p>";
-    c.querySelector("h3").textContent = "Aujourd'hui : positionnement et orientation SISR / SLAM";
-    c.querySelector(".hint").textContent = "Ouvrez le lien 1 dans ce navigateur (vous y êtes déjà identifié), répondez, " +
-      "puis cliquez « Envoyer à mon enseignant ». Le lien 2 donne ensuite votre parcours de travail.";
+    c.style.cssText = "border:3px solid var(--accent);";
+    c.innerHTML = "<h2></h2><p></p><div class=\"mo-liens\"></div>";
+    c.querySelector("h2").textContent = "Aujourd'hui : le test du jour";
+    c.querySelector("p").textContent = "Cliquez sur le bouton 1, répondez, puis cliquez « Envoyer à mon enseignant » à la fin.";
     var z = c.querySelector(".mo-liens");
-    [[ORIENTATION, "1. Le test : positionnement et orientation"], [PARCOURS, "2. Mon parcours de travail"]].forEach(function(x, i){
+    z.style.cssText = "display:grid;gap:.6rem;margin-top:.6rem";
+    [[ORIENTATION, "1 · Faire le test : ce que je sais, ce qui m'attire (10 min)"],
+     [PARCOURS, "2 · Ensuite : mon parcours de travail"]].forEach(function(x, i){
       var a = document.createElement("a");
       a.href = x[0]; a.textContent = x[1];
-      a.className = i === 0 ? "btn" : "btn-sec";
-      a.style.marginRight = ".6rem"; a.style.display = "inline-block"; a.style.marginTop = ".4rem";
+      a.className = i === 0 ? "btn" : "btn btn-sec";
+      a.style.cssText = "display:block;text-align:center;padding:.9rem 1rem;font-size:1.05rem;text-decoration:none";
       z.appendChild(a);
     });
     carteOrientation = c;
-    placerEspace();
-  }).catch(function(){});
+    poserCarteOrientation();
+  }).catch(function(){ orientationLue = false; });
 }
 
 let seances = null;      // [{ d, carte }] — d tel que mes_missions() le rend
@@ -164,8 +180,6 @@ function placerEspace(){
 
   // 1. En ce moment.
   zm.innerHTML = "";
-  lireOrientation();
-  if (carteOrientation) zm.appendChild(carteOrientation);
   t.moment.forEach(function(s){
     zm.appendChild(s.carte);
     var mod = moduleDe(s.d);
