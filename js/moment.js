@@ -25,7 +25,47 @@
 // module_id ni prevue_le : « du moment » se réduit alors à « ouverte », et
 // les autres séances se rangent ensemble sous « Les autres séances ».
 
-import { $, typo } from './socle.js';
+import { $, typo, sb } from './socle.js';
+
+// ── L'orientation SISR / SLAM, en tête de « En ce moment » (02/12) ──────────
+// Le questionnaire vit hors du portail (BTS-positionnement-parcours). Quand la
+// classe de l'étudiant a une séance 96 « Orientation… » OUVERTE, une carte
+// donne les deux liens dès la connexion. Aucune classe n'est nommée : on lit
+// la séance de la classe de l'étudiant (qui_suis_je → seances). Fermer la
+// séance 96 fait disparaître la carte.
+var ORIENTATION = "https://ggaillard.github.io/BTS-positionnement-parcours/orientation.html";
+var PARCOURS = "https://ggaillard.github.io/BTS-positionnement-parcours/#bts1-s1";
+let carteOrientation = null;
+let orientationLue = false;
+function lireOrientation(){
+  if (orientationLue || !sb) return;
+  orientationLue = true;
+  sb.rpc("qui_suis_je").then(function(r){
+    var moi = r && r.data;
+    if (!moi || !moi.classe_id) { orientationLue = false; return null; }   // pas encore identifié : on relira
+    return sb.from("seances").select("titre,ouverte")
+             .eq("classe_id", moi.classe_id).eq("numero", 96).eq("ouverte", true);
+  }).then(function(r){
+    var l = r && r.data;
+    if (!l || !l.length || !/^orientation/i.test(l[0].titre || "")) return;
+    var c = document.createElement("div");
+    c.className = "card mo-orientation";
+    c.innerHTML = "<h3></h3><p class=\"hint\"></p><p class=\"mo-liens\"></p>";
+    c.querySelector("h3").textContent = "Aujourd'hui : positionnement et orientation SISR / SLAM";
+    c.querySelector(".hint").textContent = "Ouvrez le lien 1 dans ce navigateur (vous y êtes déjà identifié), répondez, " +
+      "puis cliquez « Envoyer à mon enseignant ». Le lien 2 donne ensuite votre parcours de travail.";
+    var z = c.querySelector(".mo-liens");
+    [[ORIENTATION, "1. Le test : positionnement et orientation"], [PARCOURS, "2. Mon parcours de travail"]].forEach(function(x, i){
+      var a = document.createElement("a");
+      a.href = x[0]; a.textContent = x[1];
+      a.className = i === 0 ? "btn" : "btn-sec";
+      a.style.marginRight = ".6rem"; a.style.display = "inline-block"; a.style.marginTop = ".4rem";
+      z.appendChild(a);
+    });
+    carteOrientation = c;
+    placerEspace();
+  }).catch(function(){});
+}
 
 let seances = null;      // [{ d, carte }] — d tel que mes_missions() le rend
 let modules = null;      // [{ m, bloc }]  — null tant que mes_modules() n'a rien dit
@@ -124,6 +164,8 @@ function placerEspace(){
 
   // 1. En ce moment.
   zm.innerHTML = "";
+  lireOrientation();
+  if (carteOrientation) zm.appendChild(carteOrientation);
   t.moment.forEach(function(s){
     zm.appendChild(s.carte);
     var mod = moduleDe(s.d);
