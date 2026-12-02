@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SISR ou SLAM ? Les résultats de la classe</title>
+<!--
+  Diaporama DYNAMIQUE des résultats du test du jour (positionnement S1 et
+  orientation SISR / SLAM, séance 96). À ouvrir dans le navigateur où
+  l'enseignant est connecté au portail : même origine, même session, et
+  orientation_classe() ne répond qu'à un enseignant. Aucun numéro, aucun nom :
+  uniquement des répartitions. Relu toutes les 20 s. ← → ou clic pour avancer.
+-->
+<style>
+:root{--bg:#F6F4EF;--ink:#13233A;--mute:#5A6676;--line:#E2DED5;--sisr:#1F5FBF;--slam:#C25E14;--mix:#8E97A3;--ok:#1E7D5B;--card:#FFFDF8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:6vh 7vw 9vh;display:none;flex-direction:column}
+.slide.on{display:flex;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.eyebrow{font-size:1.5vw;letter-spacing:.14em;text-transform:uppercase;color:var(--slam);font-weight:700;margin:0 0 1.2vh}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:5vw;line-height:1.05;margin:0 0 2vh}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:3.4vw;line-height:1.1;margin:0 0 3vh}
+.lead{font-size:2vw;color:var(--mute);margin:0;max-width:70vw;line-height:1.4}
+.big{font-family:"Space Grotesk",Inter,sans-serif;font-size:11vw;font-weight:700;line-height:1;color:var(--ink)}
+.big small{font-size:4vw;color:var(--mute);font-weight:600}
+.bars{display:flex;flex-direction:column;gap:2.2vh;flex:1;justify-content:center}
+.bar{display:grid;grid-template-columns:22vw 1fr 6vw;align-items:center;gap:1.5vw;font-size:2vw}
+.bar .lbl{text-align:right;font-weight:600}
+.bar .trk{height:5.2vh;background:#E9E5DC;border-radius:1vh;overflow:hidden}
+.bar .fil{height:100%;border-radius:1vh;transition:width .6s ease}
+.bar .val{font-family:"Space Grotesk",Inter,sans-serif;font-size:2.6vw;font-weight:700}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4vw;flex:1;align-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:1.6vh;padding:3vh 2.4vw}
+.box h3{font-size:2vw;margin:0 0 2vh}
+.comps{display:grid;grid-template-columns:1fr 1fr;gap:3vh 3vw;flex:1;align-content:center}
+.comp h3{font-size:1.9vw;margin:0 0 1vh;display:flex;justify-content:space-between}
+.comp h3 span{color:var(--mute);font-weight:600}
+.stack{display:flex;height:6vh;border-radius:1vh;overflow:hidden;background:#E9E5DC}
+.stack div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.5vw;transition:flex-grow .6s}
+.leg{display:flex;gap:1.6vw;font-size:1.3vw;color:var(--mute);margin-top:2vh}
+.leg i{display:inline-block;width:1.2vw;height:1.2vw;border-radius:.3vw;margin-right:.4vw;vertical-align:-.15vw}
+ul.points{font-size:2.2vw;line-height:1.45;margin:0;padding-left:2.4vw;flex:1;display:flex;flex-direction:column;justify-content:center;gap:2.4vh}
+ul.points b{color:var(--slam)}
+.pied{position:fixed;left:7vw;right:7vw;bottom:3vh;display:flex;justify-content:space-between;align-items:center;font-size:1.2vw;color:var(--mute)}
+.dots{display:flex;gap:.7vw}.dots i{width:1vw;height:1vw;border-radius:50%;background:#D5D0C5;cursor:pointer}.dots i.on{background:var(--slam)}
+.msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2vw;padding:10vw;text-align:center;color:var(--mute)}
+.msg a{color:var(--sisr)}
+[hidden]{display:none!important}
+.cols .bar{grid-template-columns:11vw 1fr 3.5vw;font-size:1.8vw}.cols .bar .trk{height:4.6vh}
+.metiers .bar{grid-template-columns:32vw 1fr 5vw;font-size:1.8vw}
+</style>
+</head>
+<body>
+<div class="msg" id="msg">Chargement des résultats…</div>
+<div id="deck"></div>
+<div class="pied" id="pied" hidden><span id="maj"></span><span class="dots" id="dots"></span><span>← → pour avancer · F11 plein écran</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+var CFG = window.TDC_CONFIG;
+var sb = window.supabase.createClient(CFG.url, CFG.cle, { auth: { persistSession: true, autoRefreshToken: true } });
+var PROFILS = [["A","SISR marqué","var(--sisr)"],["B","plutôt SISR","#6F95D6"],["C","mixte","var(--mix)"],["D","plutôt SLAM","#E0915A"],["E","SLAM marqué","var(--slam)"]];
+var COMPS = [["web","Web et applications"],["data","Données"],["devops","DevOps"],["secu","Sécurité et conformité"]];
+var NIV = ["#C9CFD8","#9DB4DA","#6F95D6","#3F73C6","#1F5FBF"];
+var classe = null, data = null, idx = 0, nb = 0;
+
+function $(i){ return document.getElementById(i); }
+function el(t, cls, txt){ var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function n(x){ return Number(x) || 0; }
+function virgule(x){ return x.toFixed(1).replace(".", ","); }
+
+function barres(lignes){ // [[libellé, valeur, couleur]]
+  var tot = lignes.reduce(function(s, l){ return s + l[1]; }, 0) || 1, max = Math.max.apply(null, lignes.map(function(l){ return l[1]; })) || 1;
+  var z = el("div", "bars");
+  lignes.forEach(function(l){
+    var b = el("div", "bar"); b.appendChild(el("span", "lbl", l[0]));
+    var t = el("div", "trk"), f = el("div", "fil"); f.style.background = l[2]; f.style.width = (l[1] / max * 100) + "%";
+    t.appendChild(f); b.appendChild(t);
+    b.appendChild(el("span", "val", l[1] + (l[1] ? "" : "")));
+    z.appendChild(b);
+  });
+  return z;
+}
+
+function slide(eyebrow, titre){
+  var s = el("section", "slide");
+  if (eyebrow) s.appendChild(el("p", "eyebrow", eyebrow));
+  if (titre) s.appendChild(el("h2", null, titre));
+  return s;
+}
+
+function construire(){
+  var d = data, deck = $("deck"); deck.innerHTML = "";
+  var p = d.profils || {}, ch = d.choix || {}, eleves = (d.eleves || []).filter(function(e){ return e.profil; });
+  var sisr = n(p.A) + n(p.B), slam = n(p.D) + n(p.E), mixte = n(p.C);
+
+  // 1. Couverture
+  var s1 = el("section", "slide");
+  s1.appendChild(el("p", "eyebrow", "BTS SIO 1 · " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" })));
+  s1.appendChild(el("h1", null, "SISR ou SLAM ? Ce que dit la classe"));
+  var big = el("div", "big"); big.textContent = n(d.deposes); var sm = el("small", null, " / " + n(d.inscrits) + " ont répondu"); big.appendChild(sm);
+  s1.appendChild(big);
+  s1.appendChild(el("p", "lead", "Positionnement du semestre 1 et questionnaire d'orientation. Aucun nom à l'écran : seulement le groupe."));
+  deck.appendChild(s1);
+
+  // 2. Profils
+  var s2 = slide("1 · Vos profils", slam + " penchent SLAM, " + sisr + " penchent SISR, " + mixte + " mixte" + (mixte > 1 ? "s" : ""));
+  s2.appendChild(barres(PROFILS.map(function(x){ return [x[1], n(p[x[0]]), x[2]]; })));
+  deck.appendChild(s2);
+
+  // 3. Choix déclaré face au profil
+  var accord = 0, contre = 0, hesite = 0;
+  eleves.forEach(function(e){
+    if (e.choix === "C") hesite++;
+    else if ((e.choix === "A" && (e.profil === "A" || e.profil === "B")) || (e.choix === "B" && (e.profil === "D" || e.profil === "E"))) accord++;
+    else if ((e.choix === "A" && (e.profil === "D" || e.profil === "E")) || (e.choix === "B" && (e.profil === "A" || e.profil === "B"))) contre++;
+  });
+  var s3 = slide("2 · Votre choix provisoire", n(ch.C) ? n(ch.C) + " d'entre vous hésitent encore : c'est normal en décembre" : "Vos choix provisoires");
+  var cols = el("div", "cols");
+  var b1 = el("div", "box"); b1.appendChild(el("h3", null, "Ce que vous avez déclaré"));
+  b1.appendChild(barres([["SISR", n(ch.A), "var(--sisr)"], ["SLAM", n(ch.B), "var(--slam)"], ["j'hésite", n(ch.C), "var(--mix)"]]));
+  var b2 = el("div", "box"); b2.appendChild(el("h3", null, "Votre choix et votre profil…"));
+  b2.appendChild(barres([["vont ensemble", accord, "var(--ok)"], ["se contredisent", contre, "var(--slam)"], ["profil mixte", eleves.length - accord - contre - hesite, "var(--mix)"]]));
+  cols.appendChild(b1); cols.appendChild(b2); s3.appendChild(cols);
+  deck.appendChild(s3);
+
+  // 4. Positionnement
+  var pos = d.positionnement || {}, moyennes = [];
+  var s4 = slide("3 · Ce que vous savez déjà", "Positionnement du semestre 1, compétence par compétence");
+  var grid = el("div", "comps");
+  COMPS.forEach(function(c){
+    var r = pos[c[0]] || {}, tot = 0, som = 0;
+    ["A","B","C","D","E"].forEach(function(l, i){ tot += n(r[l]); som += n(r[l]) * i; });
+    var moy = tot ? som / tot : null; if (moy !== null) moyennes.push([c[1], moy]);
+    var box = el("div", "comp"); var h = el("h3", null, c[1]); h.appendChild(el("span", null, moy === null ? "—" : "niveau moyen " + virgule(moy) + " / 4"));
+    box.appendChild(h);
+    var st = el("div", "stack");
+    ["A","B","C","D","E"].forEach(function(l, i){
+      var k = n(r[l]); if (!k) return;
+      var seg = el("div", null, String(k)); seg.style.flexGrow = k; seg.style.background = NIV[i]; seg.title = "niveau " + i;
+      if (i < 2) seg.style.color = "#13233A";
+      st.appendChild(seg);
+    });
+    box.appendChild(st); grid.appendChild(box);
+  });
+  s4.appendChild(grid);
+  var leg = el("div", "leg"); NIV.forEach(function(c, i){ var s = el("span"); var b = el("i"); b.style.background = c; s.appendChild(b); s.appendChild(document.createTextNode("niveau " + i)); leg.appendChild(s); });
+  s4.appendChild(leg);
+  deck.appendChild(s4);
+
+  // 5. Métiers
+  var lib = ((d.libelles || {})["or-13"]) || [], cpt = {};
+  eleves.forEach(function(e){ if (e.metier) cpt[e.metier] = (cpt[e.metier] || 0) + 1; });
+  var top = Object.keys(cpt).sort(function(a, b){ return cpt[b] - cpt[a]; }).slice(0, 5);
+  if (top.length) {
+    var sisrIdx = { A: 1, B: 1, C: 1, D: 1 }, mixIdx = { H: 1, L: 1 };
+    var s5 = slide("4 · Les métiers qui vous attirent", "Vos métiers en tête");
+    var bm = barres(top.map(function(k){
+      return [lib[k.charCodeAt(0) - 65] || k, cpt[k], sisrIdx[k] ? "var(--sisr)" : mixIdx[k] ? "var(--mix)" : "var(--slam)"];
+    }));
+    bm.classList.add("metiers"); s5.appendChild(bm);
+    var lg = el("div", "leg"); [["var(--sisr)","SISR"],["var(--slam)","SLAM"],["var(--mix)","les deux"]].forEach(function(x){ var sp = el("span"); var ii = el("i"); ii.style.background = x[0]; sp.appendChild(ii); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); });
+    s5.appendChild(lg);
+    deck.appendChild(s5);
+  }
+
+  // 6. Ce qu'on retient
+  var s6 = slide("Ce que l'on retient", "Trois idées avant de partir");
+  var ul = el("ul", "points");
+  function li(html){ var x = el("li"); x.innerHTML = html; ul.appendChild(x); }
+  li("La classe se partage : <b>" + slam + " SLAM</b>, <b>" + sisr + " SISR</b>, " + mixte + " mixte" + (mixte > 1 ? "s" : "") + (n(ch.C) ? ", et " + n(ch.C) + " hésitent encore." : "."));
+  if (moyennes.length > 1) {
+    moyennes.sort(function(a, b){ return a[1] - b[1]; });
+    li("Point fort du groupe : <b>" + moyennes[moyennes.length - 1][0].toLowerCase() + "</b>. À reprendre en premier au semestre 2 : <b>" + moyennes[0][0].toLowerCase() + "</b>.");
+  }
+  li("Un profil <b>n'est pas une décision</b> : on en parle en entretien, avec les BTS2, et le choix se confirme au semestre 2.");
+  s6.appendChild(ul);
+  deck.appendChild(s6);
+
+  nb = deck.children.length;
+  var dots = $("dots"); dots.innerHTML = "";
+  for (var i = 0; i < nb; i++) (function(i){ var dd = el("i"); dd.addEventListener("click", function(){ aller(i); }); dots.appendChild(dd); })(i);
+  aller(Math.min(idx, nb - 1), true);
+  $("maj").textContent = "Mis à jour à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + " · se met à jour seul";
+  $("pied").hidden = false; $("msg").hidden = true;
+}
+
+function aller(i, sansAnim){
+  idx = Math.max(0, Math.min(nb - 1, i));
+  var sl = $("deck").children;
+  for (var k = 0; k < sl.length; k++) {
+    var on = k === idx;
+    if (on && sansAnim) sl[k].style.animation = "none";
+    sl[k].classList.toggle("on", on);
+  }
+  var dd = $("dots").children; for (var j = 0; j < dd.length; j++) dd[j].classList.toggle("on", j === idx);
+}
+document.addEventListener("keydown", function(e){
+  if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); aller(idx + 1); }
+  if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); aller(idx - 1); }
+});
+$("deck").addEventListener("click", function(){ aller(idx + 1 < nb ? idx + 1 : 0); });
+
+function lire(){
+  var p = classe ? Promise.resolve([classe]) : sb.from("classes").select("id,code").then(function(r){ return (r.data || []).filter(function(c){ return !/^DEMO/.test(c.code); }); });
+  return p.then(function(cls){
+    return Promise.all(cls.map(function(c){ return sb.rpc("orientation_classe", { p_classe_id: Number(c.id) }).then(function(r){ return { c: c, r: r }; }); }));
+  }).then(function(res){
+    var bon = res.filter(function(x){ var d = x.r && x.r.data; return d && d.ok && d.libelles && d.libelles["or-profil"]; })[0];
+    if (!bon) {
+      var refus = res.some(function(x){ return x.r && x.r.data && x.r.data.motif === "refus"; });
+      $("msg").hidden = false;
+      $("msg").innerHTML = refus || !res.length
+        ? 'Ces résultats ne s’affichent qu’à l’enseignant. Ouvrez d’abord <a href="./">le portail</a> et connectez-vous dans l’espace enseignant, puis rouvrez cette page dans le même navigateur.'
+        : "Aucun test d'orientation ouvert pour vos classes.";
+      return;
+    }
+    classe = bon.c; data = bon.r.data; construire();
+  }).catch(function(){ $("msg").hidden = false; $("msg").textContent = "Connexion impossible pour l'instant. Réessayez dans un instant."; });
+}
+lire();
+setInterval(function(){ if (document.visibilityState === "visible") lire(); }, 20000);
+})();
+</script>
+</body>
+</html>
