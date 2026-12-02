@@ -36,24 +36,43 @@ function blocsPositionnement(d){
                   .map(function(c){ return barresOrientation("Positionnement · " + c[1], NIVEAUX, pos[c[0]]); });
 }
 
+// Relecture toutes les 20 s, tant que la carte est visible et qu'aucun détail
+// n'y est ouvert (relire refermerait « Élève par élève » sous les yeux).
+var classesOrientation = null, minuteurOrientation = null;
+function relireOrientation(){
+  var carte = $("carte-orientation");
+  if (!classesOrientation || !carte || carte.hidden || document.visibilityState !== "visible") return;
+  if (projo || document.querySelector("#or-classes details[open]")) return;
+  chargerOrientation(classesOrientation);
+}
+
 function chargerOrientation(classes){
+  classesOrientation = classes;
+  if (!minuteurOrientation) minuteurOrientation = setInterval(relireOrientation, 20000);
   var carte = $("carte-orientation"), z = $("or-classes");
   if (!carte || !z) return;
-  z.innerHTML = "";
-  carte.hidden = true;
-  if (!classes || !classes.length) return;
+  if (!classes || !classes.length) { z.innerHTML = ""; carte.hidden = true; return; }
 
-  var restant = classes.length, affiches = 0;
-  classes.forEach(function(c){
-    var bloc = document.createElement("div");
-    bloc.className = "appel-classe";
-    bloc.hidden = true;
-    z.appendChild(bloc);
+  // Les blocs se fabriquent hors de la page et remplacent l'ancien contenu
+  // d'un coup : une relecture ne fait ni clignoter ni sauter la carte.
+  var restant = classes.length, blocs = [];
+  classes.forEach(function(c, i){
     sb.rpc("orientation_classe", { p_classe_id: Number(c.id) }).then(function(r){
-      restant--;
       var d = (r && !r.error && r.data && r.data.ok) ? r.data : null;
-      if (d) { remplirOrientation(bloc, c, d); bloc.hidden = false; affiches++; }
-      if (restant === 0) carte.hidden = affiches === 0;
+      // Une séance 96 qui n'est pas l'orientation (le BTS2 en a une autre) n'a
+      // pas de corrigé « or-profil » : on ne l'affiche pas.
+      if (d && d.libelles && d.libelles["or-profil"]) {
+        var bloc = document.createElement("div");
+        bloc.className = "appel-classe";
+        remplirOrientation(bloc, c, d);
+        blocs[i] = bloc;
+      }
+    }).catch(function(){}).then(function(){
+      if (--restant) return;
+      var garder = blocs.filter(Boolean);
+      z.innerHTML = "";
+      garder.forEach(function(b){ z.appendChild(b); });
+      carte.hidden = garder.length === 0;
     });
   });
 }

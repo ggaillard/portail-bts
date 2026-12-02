@@ -251,6 +251,21 @@
   </div>
 
 
+  <!-- Le retour du test du jour (02/12) : positionnement S1 et orientation
+       SISR / SLAM, séance 96. En cours, juste sous l'appel, déplié : c'est le
+       tableau qu'on lit pendant que les envois arrivent. Se relit seul toutes
+       les 20 s (js/orientation.js), sauf quand un détail est ouvert. -->
+  <details class="card" id="carte-orientation" open hidden>
+    <summary><h2>Test du jour : positionnement et orientation SISR / SLAM</h2></summary>
+    <p class="hint">Les envois arrivent ici en direct. « Projeter la classe » ne montre que des barres, sans nom.</p>
+    <details class="aide"><summary>En savoir plus</summary>
+      <p>Les étudiants passent le test depuis la carte de leur espace (ou
+      ggaillard.github.io/BTS-positionnement-parcours/orientation.html), puis cliquent « Envoyer ».
+      « À voir en entretien » liste les choix contraires au profil, les hésitations, les certitudes
+      faibles, les profils SLAM sans ordinateur et les niveaux 0 dans deux compétences ou plus.</p></details>
+    <div id="or-classes"></div>
+  </details>
+
   <div class="card" id="carte-suivi">
     <!-- L'écran d'une séance, organisé comme une application de pilotage
          (28/09) : un EN-TÊTE COLLANT qui dit toujours où l'on est et quoi
@@ -944,17 +959,6 @@
     <div id="conn-classes"></div>
   </details>
 
-  <details class="card plie" id="carte-orientation" hidden>
-    <summary><h2>Orientation SISR / SLAM</h2></summary>
-    <p class="hint">Le questionnaire de profil du BTS1, passé dans l'outil « Mon parcours ».
-      Les barres se projettent ; le reste est pour vous.</p>
-    <details class="aide"><summary>En savoir plus</summary>
-      <p>Lien à donner : ggaillard.github.io/BTS-positionnement-parcours/orientation.html.
-      L'étudiant y voit son profil et choisit de l'envoyer. « À voir en entretien » liste
-      les choix contraires au profil, les hésitations, les certitudes faibles et les profils
-      SLAM sans ordinateur à la maison.</p></details>
-    <div id="or-classes"></div>
-  </details>
 
   <details class="card plie" id="carte-stage" hidden>
     <summary><h2>Recherche de stage</h2></summary>
