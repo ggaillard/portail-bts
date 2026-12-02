@@ -39,6 +39,9 @@ function blocsPositionnement(d){
 // Relecture toutes les 20 s, tant que la carte est visible et qu'aucun détail
 // n'y est ouvert (relire refermerait « Élève par élève » sous les yeux).
 var classesOrientation = null, minuteurOrientation = null;
+// Lien direct à afficher au tableau : …/portail-bts/#projeter-orientation ouvre
+// la projection dès que la carte est chargée (session enseignante requise).
+var veutProjo = /projeter-orientation/.test(location.hash);
 function relireOrientation(){
   var carte = $("carte-orientation");
   if (!classesOrientation || !carte || carte.hidden || document.visibilityState !== "visible") return;
@@ -73,6 +76,11 @@ function chargerOrientation(classes){
       z.innerHTML = "";
       garder.forEach(function(b){ z.appendChild(b); });
       carte.hidden = garder.length === 0;
+      if (veutProjo && garder.length && !projo) {
+        veutProjo = false;
+        var c0 = classes.filter(function(c, i){ return blocs[i]; })[0];
+        if (c0) projeterOrientation(c0, null);
+      }
     });
   });
 }
@@ -216,6 +224,32 @@ function remplirOrientation(bloc, c, d){
 // désignerait ceux qui n'ont pas fini). Relu toutes les 15 s : les envois
 // arrivent pendant qu'on regarde. Échap ou « Fermer » rendent la main.
 var projo = null;
+
+// Trois phrases lues au tableau, calculées des seules répartitions (aucun nom).
+function analyseOrientation(d){
+  var p = d.profils || {}, n = 0, slam = 0, sisr = 0, mixte = Number(p.C) || 0;
+  ["A","B","C","D","E"].forEach(function(l){ n += Number(p[l]) || 0; });
+  if (!n) return "";
+  sisr = (Number(p.A) || 0) + (Number(p.B) || 0); slam = (Number(p.D) || 0) + (Number(p.E) || 0);
+  var ch = d.choix || {}, hes = Number(ch.C) || 0;
+  var phrases = [];
+  phrases.push(slam + " penchent SLAM, " + sisr + " penchent SISR, " + mixte + " sont mixtes" +
+               (hes ? " ; " + hes + " hésitent encore." : "."));
+  var pos = d.positionnement || {}, pire = null, mieux = null;
+  COMPS_POS.forEach(function(c){
+    var r = pos[c[0]] || {}, tot = 0, som = 0;
+    Object.keys(r).forEach(function(l){ var k = Number(r[l]) || 0; tot += k; som += k * (l.charCodeAt(0) - 65); });
+    if (!tot) return;
+    var moy = som / tot;
+    if (!pire || moy < pire.m) pire = { c: c[1], m: moy };
+    if (!mieux || moy > mieux.m) mieux = { c: c[1], m: moy };
+  });
+  if (pire && mieux && pire.c !== mieux.c)
+    phrases.push("Positionnement : point fort du groupe, " + mieux.c.toLowerCase() + " (niveau moyen " + mieux.m.toFixed(1).replace(".", ",") +
+                 " / 4) ; à reprendre en premier au semestre 2, " + pire.c.toLowerCase() + " (" + pire.m.toFixed(1).replace(".", ",") + " / 4).");
+  phrases.push("Un profil n'est pas une décision : il se discute en entretien, et le choix se confirme au semestre 2.");
+  return phrases.join(" ");
+}
 function projeterOrientation(c, depuis){
   fermerProjoOrientation();
   var z = document.createElement("div");
@@ -237,13 +271,16 @@ function projeterOrientation(c, depuis){
   compte.style.cssText = "margin:0 0 1em;font-size:1.4rem";
   var corps = document.createElement("div");
   corps.style.cssText = "display:grid;gap:1rem 3rem;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr))";
-  z.appendChild(f); z.appendChild(h); z.appendChild(compte); z.appendChild(corps);
+  var analyse = document.createElement("p");
+  analyse.style.cssText = "margin:0 0 1.2em;font-size:1.35rem;max-width:70rem;line-height:1.5";
+  z.appendChild(f); z.appendChild(h); z.appendChild(compte); z.appendChild(analyse); z.appendChild(corps);
   document.body.appendChild(z);
   function lireProjoOrientation(){
     sb.rpc("orientation_classe", { p_classe_id: Number(c.id) }).then(function(r){
       var d = (r && !r.error && r.data && r.data.ok) ? r.data : null;
       if (!d || !projo) return;
       compte.textContent = (d.deposes || 0) + " / " + (d.inscrits || 0) + " ont envoyé leur profil";
+      analyse.textContent = analyseOrientation(d);
       corps.innerHTML = "";
       [barresOrientation("Profil calculé par le questionnaire",
          PROFILS.map(function(l, i){ return [String.fromCharCode(65 + i), l]; }), d.profils || {}),
