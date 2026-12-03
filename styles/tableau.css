@@ -1,0 +1,82 @@
+/* ── tableau ─────────────────────────────────────────
+   Le tableau de bord (js/tableau.js) : une rangée d'indicateurs, deux
+   graphes, deux listes, les enquêtes. Couleurs prises dans la palette du
+   socle, donc justes dans les deux thèmes.
+   ───────────────────────────────────────────────────────────────────────── */
+
+.tb-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.tb-h{margin:0;font-size:1.35rem}
+.tb-tete .volet-hint{margin:.25rem 0 0}
+.tb-outils{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.tb-outils select{min-height:44px}
+.tb-maj{font-size:.8rem;color:var(--ink-faint)}
+
+.tb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5rem,1fr));gap:.75rem;margin-bottom:1rem}
+.tb-kpi{display:flex;flex-direction:column;gap:.2rem;text-align:left;font:inherit;color:inherit;
+  background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--rule);
+  border-radius:8px;padding:.85rem 1rem}
+button.tb-kpi{cursor:pointer}
+button.tb-kpi:hover{border-color:var(--accent)}
+button.tb-kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tb-kpi-l{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.tb-kpi-v{font-size:1.9rem;font-weight:600;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.tb-kpi-d{font-size:.8rem;color:var(--ink-soft)}
+.tb-alerte{border-left-color:#C0392B}
+.tb-signal{border-left-color:var(--signal)}
+.tb-ok{border-left-color:var(--ok)}
+
+.tb-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+.tb-carte h3,#volet-accueil .card h3{margin:0 0 .3rem;font-size:1.02rem}
+#volet-accueil .card .hint{margin-bottom:.6rem;font-size:.85rem}
+.tb-graphe{min-height:190px}
+.tb-svg{display:block;overflow:visible}
+.tb-barre{fill:var(--accent)}
+.tb-barre.tb-sous{fill:var(--signal)}
+.tb-grille-l{stroke:var(--rule);stroke-width:1}
+.tb-seuil{stroke:var(--signal);stroke-width:1;stroke-dasharray:4 3}
+.tb-axe{fill:var(--ink-faint);font-size:11px;font-family:var(--f-mono)}
+.tb-val{fill:var(--ink);font-size:11px;font-weight:600;font-family:var(--f-mono)}
+.tb-vide{padding:2rem 0;text-align:center}
+
+.tb-table td{vertical-align:top}
+.tb-table td.num{font-family:var(--f-mono);white-space:nowrap;color:var(--ink)}
+.tb-ligne{cursor:pointer}
+.tb-ligne:hover td{background:var(--surface-alt)}
+.tb-ligne:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tb-raisons{display:flex;flex-wrap:wrap;gap:.3rem}
+.tb-raison{font-size:.78rem;padding:.12rem .5rem;border-radius:999px;background:var(--signal-soft);color:var(--ink)}
+.tb-bas{color:var(--signal);font-weight:600}
+.badge.tb-prio{background:var(--signal-soft);color:var(--signal)}
+
+.tb-jauge{display:inline-block;width:4.5rem;height:.5rem;border-radius:999px;background:var(--rule-soft);
+  vertical-align:middle;overflow:hidden}
+.tb-jauge i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.tb-jauge-l{width:100%}
+
+.tb-enq{display:flex;flex-direction:column;gap:.2rem}
+.tb-enq-l{display:grid;grid-template-columns:12rem minmax(6rem,1fr) 7.5rem auto;grid-template-areas:"nom jauge n b" "nom d d b";
+  gap:.15rem .9rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--rule-soft)}
+.tb-enq-l:last-child{border-bottom:0}
+.tb-enq-nom{grid-area:nom;font-weight:600;color:var(--ink)}
+.tb-enq-l .tb-jauge{grid-area:jauge}
+.tb-enq-n{grid-area:n;font-family:var(--f-mono);font-size:.85rem;color:var(--ink)}
+.tb-enq-d{grid-area:d;margin:0;font-size:.8rem}
+.tb-enq-b{grid-area:b}
+@media (max-width: 40rem){
+  /* Au téléphone, une ligne « à voir » devient une petite fiche : le numéro,
+     le niveau, présence et réussite sur une ligne, les raisons dessous. Un
+     tableau de six colonnes y rendait des lignes de 200 px de haut. */
+  #tb-avoir thead{display:none}
+  #tb-avoir tr{display:grid;grid-template-columns:auto 1fr auto auto;gap:.3rem .7rem;align-items:center;
+    padding:.65rem 0;border-bottom:1px solid var(--rule-soft)}
+  #tb-avoir td{border:0;padding:0}
+  #tb-avoir td.tb-raisons{grid-column:1/-1}
+  #tb-avoir td:nth-child(3){grid-column:2;grid-row:1;justify-self:end}
+  #tb-avoir td:nth-child(2){display:none}
+  #tb-notions th:nth-child(4),#tb-notions td:nth-child(4),#tb-notions .tb-jauge{display:none}
+  .tb-outils{width:100%}
+  .tb-outils select{flex:1}
+  .tb-enq-l{grid-template-columns:1fr auto;grid-template-areas:"nom n" "jauge jauge" "d d" "b b"}
+  .tb-enq-b{justify-self:start}
+  .tb-kpi-v{font-size:1.6rem}
+}

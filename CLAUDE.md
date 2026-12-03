@@ -15,7 +15,7 @@ recompte ses chiffres et échoue quand le document a vieilli.
 
 ## Ce que fait ce dépôt
 
-`index.html` (**1 145 lignes**) + `styles/` (dix-sept feuilles) + `js/` + `styleguide.html` (le guide des composants) :
+`index.html` — menu latéral (`styles/cadre.css`) : Tableau de bord, En cours, Préparer, Suivi des classes, Enquêtes — (**1 145 lignes**) + `styles/` (dix-sept feuilles) + `js/` + `styleguide.html` (le guide des composants) :
 
 | module | ce qu'il porte |
 |---|---|
@@ -58,6 +58,7 @@ recompte ses chiffres et échoue quand le document a vieilli.
 | `raccourcis.js` | les raccourcis clavier et leur aide (`?`), désactivables (05/10) |
 | `etat.js` | l'état d'une séance calculé par la base (`etat_seance`) traduit : libellé, couleur, **les quatre étapes** ; la lecture avec repli si la migration manque (06/10) |
 | `planning.js` | le bloc « Quand » de la fiche (créneau, prochain créneau libre, options automatiques) et la carte « L'emploi du temps » (06/10) |
+| `tableau.js` | **la page d'accueil** (03/12) : le tableau de bord d'une classe — présence par séance et décrochage, réussite par séance et notions les moins acquises, élèves à voir (prioritaires / à surveiller, clic = fiche), taux de réponse des enquêtes. Relit `carnet_classe`, `eleves_a_suivre`, `orientation_classe` et les réponses (lecture par pages de 1 000) |
 | `aujourdhui.js` | « Aujourd'hui » en tête d'En cours : créneaux et séances du jour, un geste par ligne (06/10) |
 | `pageseance.js` | **la page d'une séance** (`#s/35`) : fil d'Ariane, Préparer · En direct · Bilan ; elle HÉBERGE la fiche et la carte du direct ; Dupliquer (06/10, lot 3) |
 | `bilanseance.js` | l'onglet Bilan de la page : prévu et fait, appel, participation, contrôle, missions ou quiz, concepts, automate (06/10, lot 3) |

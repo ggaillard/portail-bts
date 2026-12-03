@@ -43,11 +43,13 @@ const ouvrirEns = () => p.evaluate(() => {
 await ouvrirEns();
 
 const parcours = [];
-for (const [id, cle] of [['ong-quest', 'quest'], ['ong-ensemble', 'ensemble'], ['ong-appel', 'appel']]) {
+for (const [id, cle] of [['ong-enquetes', 'enquetes'], ['ong-accueil', 'accueil'], ['ong-quest', 'quest'],
+                         ['ong-ensemble', 'ensemble'], ['ong-appel', 'appel']]) {
   await p.click('#' + id);
   parcours.push({ clic: cle, hash: new URL(p.url()).hash, titre: await p.title(),
-                  // Le texte du bouton lui-même, tel qu'il est écrit dans la page.
-                  bouton: (await p.textContent('#' + id)).trim() });
+                  // Le libellé du lien, tel qu'il est écrit dans la page — sans
+                  // la ligne d'aide (<small>) qui le suit depuis le 03/12.
+                  bouton: await p.evaluate((i) => document.getElementById(i).querySelector('.ens-l').firstChild.textContent.trim(), id) });
 }
 console.log('\n── l\'adresse suit l\'onglet');
 for (const x of parcours) {
@@ -78,6 +80,24 @@ if (rates.length) {
   await fermer(); await nav.close();
   process.exit(1);
 }
+
+// ── 1bis. Sans adresse, on arrive sur le tableau de bord ─────────────────
+await p.goto(url, { waitUntil: 'load' });
+await p.reload({ waitUntil: 'load' });
+const accueil = await p.evaluate(() => {
+  window.__e.ouvrirEspaceEnseignant();
+  return { actif: (document.querySelector('.onglet.actif') || {}).id, hash: location.hash,
+    volet: [...document.querySelectorAll('.volet')].filter((v) => !v.hidden).map((v) => v.id).join() };
+});
+console.log('── sans adresse :', accueil.actif, '·', accueil.hash, '·', accueil.volet);
+if (accueil.actif !== 'ong-accueil' || accueil.volet !== 'volet-accueil' || accueil.hash !== '#accueil') {
+  rates.push(`sans adresse, on arrive sur ${JSON.stringify(accueil)} — attendu le tableau de bord`);
+}
+// On remet l'historique dans l'état que l'épreuve suivante attend.
+await p.goto(url + '#quest', { waitUntil: 'load' });
+await ouvrirEns();
+await p.click('#ong-ensemble');
+await p.click('#ong-appel');
 
 // ── 2. Précédent revient à l'onglet précédent ────────────────────────────
 await p.goBack();
@@ -190,9 +210,18 @@ const motif = await p.evaluate(() => {
     return { id, type: b.getAttribute('type'), tabindex: b.tabIndex,
              sel: b.getAttribute('aria-selected') };
   });
-  return { connexion: lire(['t-etu', 't-ens']),
-           enseignant: lire(['ong-appel', 'ong-quest', 'ong-ensemble']) };
+  return { connexion: lire(['t-etu', 't-ens']) };
 });
+// Côté enseignant, depuis le 03/12, ce ne sont plus des onglets mais un MENU
+// de navigation : des liens (un vrai href, qui marche au Ctrl-clic et sans
+// script), et un seul élément marqué aria-current="page".
+const menu = await p.evaluate(() => [...document.querySelectorAll('#onglets-ens a.ens-lien')].map((a) => ({
+  id: a.id, href: a.getAttribute('href'), courant: a.getAttribute('aria-current'), role: a.getAttribute('role') })));
+console.log('\n── le menu enseignant :', menu.map((m) => m.id + (m.courant ? '*' : '')).join(' '));
+if (menu.length !== 5) rates.push(`menu : ${menu.length} liens, attendu 5`);
+if (menu.filter((m) => m.courant === 'page').length !== 1) rates.push('menu : il faut exactement un lien aria-current="page"');
+if (menu.some((m) => m.href !== '#' + m.id.replace(/^ong-/, ''))) rates.push('menu : un lien dont le href ne correspond pas à sa page');
+if (menu.some((m) => m.role)) rates.push('menu : un lien porte encore un role (tab ?) — ce sont des liens');
 console.log('\n── le motif « Tabs », des deux côtés');
 for (const [ou, liste] of Object.entries(motif)) {
   const dansTab = liste.filter((b) => b.tabindex === 0).length;

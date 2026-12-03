@@ -904,6 +904,13 @@ sans la bonne police ne se compare à aucun plafond.
 
 ---
 
+### 03/12/2026 — menu latéral et tableau de bord
+
+Les trois onglets par moment deviennent un menu latéral de cinq pages (Tableau de bord, En cours, Préparer,
+Suivi des classes, Enquêtes). +1 module (`tableau.js`), +2 feuilles (`cadre.css`, `tableau.css`, chargées en
+dernier : elles ne changent l'ordre d'aucune règle existante), +3 media queries, toutes sur des seuils de la
+table (40 rem, 58 rem, 30 rem). Détail dans JOURNAL.md, entrée du 3 décembre.
+
 ## 6. Les règles à tenir ensuite
 
 À reverser dans `CLAUDE.md` une fois le chantier A engagé.

@@ -22,6 +22,36 @@ recalculée depuis la base à chaque affichage.
 
 ---
 
+## 3 décembre 2026 — refonte de l'espace enseignant : menu latéral et tableau de bord
+
+Constat de G. : « je ne sais pas où voir les résultats ». Les résultats de
+l'orientation du 02/12 étaient dans la 7ᵉ carte de Bilan, repliée.
+
+- **Menu latéral** (motif des consoles d'administration) à la place des trois
+  onglets : *Tableau de bord* (nouveau, page d'accueil), *En cours*,
+  *Préparer*, *Suivi des classes* (l'ancien Bilan), *Enquêtes* (nouveau).
+  Des liens avec `aria-current="page"`, plus des onglets ARIA. Les adresses
+  d'avant gardent leur sens (#appel, #quest, #ensemble, #s/…) ; sans adresse,
+  on arrive sur #accueil. Au téléphone, la barre reste en bas de l'écran.
+- **Tableau de bord** (`js/tableau.js`, `styles/tableau.css`) : présence des
+  4 derniers appels et écart aux 4 précédents, réussite aux questions,
+  élèves à voir (prioritaires / à surveiller), décrochage (absents aux deux
+  derniers appels), comptes jamais utilisés ; graphes présence et réussite par
+  séance ; notions les moins acquises ; taux de réponse des enquêtes avec
+  « Voir les résultats ». Aucune migration : rien n'est calculé en base.
+- **Enquêtes** : Faisons connaissance, Orientation SISR / SLAM et Recherche de
+  stage sortent de Bilan, ouvertes d'office.
+- Contrôles : `t_navigation.mjs` vérifie désormais le menu (5 liens, un seul
+  `aria-current`, href = page) et l'arrivée sur le tableau de bord ;
+  `t_suivi.mjs` ouvre En cours avant de tester. Les 12 contrôles du workflow
+  passent, axe-core compris (0 violation, clair et sombre, 390 et 1 280 px).
+- Vérifié sur la vraie base (compte enseignant) : BTS1 — 30 actifs sur 31,
+  présence 67 % sur les 4 derniers appels contre 83 % avant, réussite 88 %,
+  12 prioritaires. Les 1 864 réponses notées du BTS1 dépassent le plafond de
+  1 000 lignes de Supabase : la lecture se fait par pages.
+
+---
+
 ## 12 octobre 2026 (14 h 45) — tests de bout en bout, quatre incohérences corrigées
 
 Rejoué comme un étudiant, depuis des clones neufs des dépôts publiés et les

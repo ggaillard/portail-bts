@@ -411,6 +411,10 @@ for (const w of [390, 1280]) {
     try { localStorage.removeItem('tdc-seances-recentes'); localStorage.removeItem('tdc-raccourcis'); } catch (e) {}
     ['chargement', 'connexion', 'espace-etu'].forEach((i) => { document.getElementById(i).hidden = true; });
     document.getElementById('espace-ens').hidden = false;
+    // Depuis le 03/12, l'espace s'ouvre sur le tableau de bord : En cours
+    // n'est plus visible d'office, on l'ouvre comme le ferait le menu.
+    document.getElementById('volet-accueil').hidden = true;
+    document.getElementById('volet-appel').hidden = false;
     const pc = document.getElementById('pk-classe');
     pc.innerHTML = '<option value="1">BTS SIO 1 - Bloc 1 DEV</option><option value="2">BTS SIO 2 - SLAM</option>';
     const sb = window.__e.sb;

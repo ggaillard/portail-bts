@@ -41,6 +41,8 @@
 <link rel="stylesheet" href="styles/planning.css">
 <link rel="stylesheet" href="styles/miseenplace.css">
 <link rel="stylesheet" href="styles/composants.css">
+<link rel="stylesheet" href="styles/cadre.css">
+<link rel="stylesheet" href="styles/tableau.css">
 </head>
 <body>
 <!-- WCAG 2.4.1 : sans ce lien, un usage au clavier retraverse l'en-tête à
@@ -187,6 +189,32 @@
     <button class="btn-discret rc-ouvrir" id="b-raccourcis" type="button" aria-haspopup="dialog">Raccourcis clavier (?)</button>
     <button class="btn btn-sec" id="b-sortie-ens">Se déconnecter</button>
   </div>
+
+  <!-- Menu latéral (refonte du 03/12/2026) : le motif des consoles
+       d'administration — un lien par page, l'actif marqué par
+       aria-current="page", l'adresse qui suit (#accueil, #appel, #quest,
+       #ensemble, #enquetes). Les clés d'avant ne changent pas de sens : un
+       favori #appel ouvre toujours En cours. Au téléphone, le menu devient la
+       barre horizontale collante qu'étaient les onglets. styles/cadre.css. -->
+  <div class="ens-cadre">
+  <nav class="ens-menu" id="onglets-ens" aria-label="Espace enseignant">
+    <a class="ens-lien onglet" id="ong-accueil" href="#accueil" aria-current="page">
+      <svg class="ens-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span class="ens-l">Tableau de bord<small>Indicateurs d'une classe</small></span></a>
+    <a class="ens-lien onglet" id="ong-appel" href="#appel">
+      <svg class="ens-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span class="ens-l">En cours<small>Appel, séance du jour</small></span><span class="ong-p" id="ong-appel-n" hidden></span></a>
+    <a class="ens-lien onglet" id="ong-quest" href="#quest">
+      <svg class="ens-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>
+      <span class="ens-l">Préparer<small>Séances, questionnaires</small></span></a>
+    <a class="ens-lien onglet" id="ong-ensemble" href="#ensemble">
+      <svg class="ens-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>
+      <span class="ens-l">Suivi des classes<small>Semaine, carnet, équipes</small></span></a>
+    <a class="ens-lien onglet" id="ong-enquetes" href="#enquetes">
+      <svg class="ens-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 12l2 2 4-4M8.5 17h7"/></svg>
+      <span class="ens-l">Enquêtes<small>Rentrée, orientation, stage</small></span></a>
+  </nav>
+  <div class="ens-pages">
   <!-- « Ce qui bloque » : une ligne quand tout va bien, dépliée d'office dès
        qu'un point est BLOQUANT. Jusqu'au 28/09 elle occupait 486 px au-dessus
        de chaque onglet, pour deux rappels de vigilance qu'on avait déjà lus. -->
@@ -196,25 +224,55 @@
     <div id="af-liste"></div>
   </details>
 
-  <!-- Trois onglets, trois MOMENTS (refonte du 28/09) : ce qui se passe
-       maintenant, ce qu'on prépare, ce qu'on relit. Avant, quatre onglets
-       rangeaient la même séance à trois endroits — l'appel dans « Aujourd'hui »,
-       son suivi dans « La séance », son réglage dans « Le semestre » — et le
-       plus long faisait 6 000 px.
+  <!-- Tableau de bord (03/12/2026) : la page d'accueil. Une classe, quatre
+       questions — viennent-ils, comprennent-ils, qui faut-il voir, ont-ils
+       répondu aux enquêtes. js/tableau.js, styles/tableau.css. -->
+  <div class="volet" id="volet-accueil" aria-labelledby="tb-titre">
+    <div class="tb-tete">
+      <div>
+        <h2 class="tb-h" id="tb-titre">Tableau de bord</h2>
+        <p class="volet-hint">Tous les chiffres portent sur les élèves actifs (au moins une réponse enregistrée). <span class="tb-maj" id="tb-maj" aria-live="polite"></span></p>
+      </div>
+      <div class="tb-outils">
+        <label class="vh" for="tb-classe">Classe</label>
+        <select id="tb-classe"></select>
+        <button class="btn btn-sec" id="b-tb-maj" type="button">Actualiser</button>
+      </div>
+    </div>
+    <div aria-live="polite" id="err-tb"></div>
+    <section class="tb-kpis" id="tb-kpis" aria-label="Indicateurs clés"></section>
+    <div class="tb-grille">
+      <section class="card tb-carte" aria-labelledby="tb-h-pres">
+        <h3 id="tb-h-pres">Présence, séance par séance</h3>
+        <p class="hint">Part des élèves actifs qui ont répondu à l'appel. Un jour compte dès qu'un quart de la classe a répondu. Pointillés : 75 %.</p>
+        <div class="tb-graphe" id="tb-presence"></div>
+      </section>
+      <section class="card tb-carte" aria-labelledby="tb-h-reu">
+        <h3 id="tb-h-reu">Réussite aux questions, par séance</h3>
+        <p class="hint">Réponses justes sur réponses notées, séances de cours. Pointillés : 60 %.</p>
+        <div class="tb-graphe" id="tb-reussite"></div>
+      </section>
+    </div>
+    <section class="card" id="tb-avoir-carte" aria-labelledby="tb-h-avoir">
+      <h3 id="tb-h-avoir">Élèves à voir <span class="badge neutre" id="tb-avoir-n"></span></h3>
+      <p class="hint">Absences répétées, questions sans réponse, réussite sous 50 %, « perdu » à l'appel, écarts d'orientation. Cliquez une ligne pour ouvrir la fiche de l'élève.
+        <button class="btn-discret" id="b-tb-csv" type="button">Exporter (CSV)</button></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Élèves à voir"><table class="tb-table" id="tb-avoir"></table></div>
+    </section>
+    <section class="card" aria-labelledby="tb-h-not">
+      <h3 id="tb-h-not">Notions les moins acquises</h3>
+      <p class="hint">Les huit questions de cours les moins réussies (au moins cinq réponses).</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Notions les moins acquises"><table class="tb-table" id="tb-notions"></table></div>
+    </section>
+    <section class="card" aria-labelledby="tb-h-enq">
+      <h3 id="tb-h-enq">Enquêtes</h3>
+      <p class="hint">Taux de réponse ; « Voir les résultats » ouvre le dépouillement.</p>
+      <div class="tb-enq" id="tb-enquetes"></div>
+    </section>
+  </div>
 
-       Les CLÉS de l'adresse ne changent pas de sens pour les deux qui restent
-       proches (#appel = En cours, #ensemble = Bilan, #quest = Préparer) ; un
-       ancien favori #seance ouvre En cours, où vit désormais le suivi. -->
-  <nav class="onglets" id="onglets-ens" role="tablist" aria-label="Espace enseignant">
-    <button class="onglet actif" type="button" role="tab" id="ong-appel" aria-controls="volet-appel"
-            aria-selected="true">En cours<span class="ong-p" id="ong-appel-n" hidden></span></button>
-    <button class="onglet" type="button" role="tab" id="ong-quest" aria-controls="volet-quest"
-            aria-selected="false" tabindex="-1">Préparer</button>
-    <button class="onglet" type="button" role="tab" id="ong-ensemble" aria-controls="volet-ensemble"
-            aria-selected="false" tabindex="-1">Bilan</button>
-  </nav>
 
-  <div class="volet" id="volet-appel" role="tabpanel" aria-labelledby="ong-appel">
+  <div class="volet" id="volet-appel" aria-labelledby="ong-appel" hidden>
   <!-- Aujourd'hui (06/10, lot 2) : l'agenda du jour, toutes classes — un
        créneau par ligne, l'état de sa séance et SON geste. Au-dessus de
        l'appel parce qu'on le lit avant l'heure ; quelques lignes, jamais plus.
@@ -251,20 +309,6 @@
   </div>
 
 
-  <!-- Le retour du test du jour (02/12) : positionnement S1 et orientation
-       SISR / SLAM, séance 96. En cours, juste sous l'appel, déplié : c'est le
-       tableau qu'on lit pendant que les envois arrivent. Se relit seul toutes
-       les 20 s (js/orientation.js), sauf quand un détail est ouvert. -->
-  <details class="card" id="carte-orientation" open hidden>
-    <summary><h2>Test du jour : positionnement et orientation SISR / SLAM</h2></summary>
-    <p class="hint">Les envois arrivent ici en direct. « Projeter la classe » ne montre que des barres, sans nom.</p>
-    <details class="aide"><summary>En savoir plus</summary>
-      <p>Les étudiants passent le test depuis la carte de leur espace (ou
-      ggaillard.github.io/BTS-positionnement-parcours/orientation.html), puis cliquent « Envoyer ».
-      « À voir en entretien » liste les choix contraires au profil, les hésitations, les certitudes
-      faibles, les profils SLAM sans ordinateur et les niveaux 0 dans deux compétences ou plus.</p></details>
-    <div id="or-classes"></div>
-  </details>
 
   <div class="card" id="carte-suivi">
     <!-- L'écran d'une séance, organisé comme une application de pilotage
@@ -536,7 +580,7 @@
 
   </div>
 
-  <div class="volet" id="volet-quest" role="tabpanel" aria-labelledby="ong-quest" hidden>
+  <div class="volet" id="volet-quest" aria-labelledby="ong-quest" hidden>
     <p class="volet-hint">Avant l'heure : les séances de chaque module, leurs contrôles d'entrée, les questionnaires, les modules eux-mêmes.</p>
   <!-- La semaine à préparer (06/10, lot 3) : les créneaux des sept prochains
        jours, toutes classes, et ce que chaque séance attend encore ; un
@@ -870,8 +914,8 @@
   </details>
   </div>
 
-  <div class="volet" id="volet-ensemble" role="tabpanel" aria-labelledby="ong-ensemble" hidden>
-    <p class="volet-hint">Après coup : la semaine, le semestre, les équipes, ce que les classes ont déclaré.</p>
+  <div class="volet" id="volet-ensemble" aria-labelledby="ong-ensemble" hidden>
+    <p class="volet-hint">Après coup : la semaine, les équipes, le semestre, le carnet de chaque classe. Les enquêtes ont leur page.</p>
   <!-- Cette semaine (02/10) : la lecture de fin de semaine, faite pour le
        téléphone — des listes, pas des tableaux. js/semaine.js. -->
   <div class="card" id="carte-semaine" hidden>
@@ -952,7 +996,24 @@
     </table></div>
   </div>
 
-  <details class="card plie" id="carte-connaissance" hidden>
+  </div>
+
+  <!-- Enquêtes (03/12/2026) : les questionnaires sans bonne réponse — rentrée,
+       stage, orientation — sortis de Bilan, où ils étaient les trois dernières
+       cartes, repliées. Le tableau de bord y mène par « Voir les résultats ». -->
+  <div class="volet" id="volet-enquetes" aria-labelledby="ong-enquetes" hidden>
+    <p class="volet-hint">Les questionnaires sans bonne réponse : ce que les classes ont déclaré. Les barres se projettent ; le détail par numéro est pour vous.</p>
+  <details class="card" open id="carte-orientation" hidden>
+    <summary><h2>Orientation SISR / SLAM et positionnement S1</h2></summary>
+    <p class="hint">Les envois arrivent ici en direct. « Projeter la classe » ne montre que des barres, sans nom.</p>
+    <details class="aide"><summary>En savoir plus</summary>
+      <p>Les étudiants passent le test depuis la carte de leur espace (ou
+      ggaillard.github.io/BTS-positionnement-parcours/orientation.html), puis cliquent « Envoyer ».
+      « À voir en entretien » liste les choix contraires au profil, les hésitations, les certitudes
+      faibles, les profils SLAM sans ordinateur et les niveaux 0 dans deux compétences ou plus.</p></details>
+    <div id="or-classes"></div>
+  </details>
+  <details class="card" open id="carte-connaissance" hidden>
     <summary><h2>Faisons connaissance</h2></summary>
     <p class="hint">Le questionnaire de rentrée. Aucune réponse n'est juste ou fausse :
       ce sont des faits sur le groupe, pas une note.</p>
@@ -960,7 +1021,7 @@
   </details>
 
 
-  <details class="card plie" id="carte-stage" hidden>
+  <details class="card" open id="carte-stage" hidden>
     <summary><h2>Recherche de stage</h2></summary>
     <p class="hint">Où en est chacun, d'après ce qu'il a déclaré lui-même.</p>
     <details class="aide"><summary>En savoir plus</summary>
@@ -1012,6 +1073,8 @@
     </section>
   </div>
 
+  </div><!-- .ens-pages -->
+  </div><!-- .ens-cadre -->
 </section>
 
 </div><!-- #contenu -->

@@ -45,6 +45,7 @@ import { carte, afficherProjets, rendreProjet, rendreProjetsParClasse,
          chargerSemestre, rendreSemestre } from './ensemble.js';
 import { chargerAppelToutesClasses, proposerAppel, proposerHumeur,
          ligneAbsents, numerosAbsents, copierAbsents } from './appel.js';
+import { chargerTableau } from './tableau.js';
 import { chargerConnaissance, chargerStage,
          remplirConnaissanceClasse } from './enquetes.js';
 import { brancherControle, chargerControles, chargerControle,
@@ -429,6 +430,7 @@ function ouvrirEspaceEnseignant(){
     chargerAFaire();
     chargerSemestre();
     chargerCarnet(classes);
+    chargerTableau(classes);        // le tableau de bord, page d'accueil (03/12)
     chargerSemaine(classes);
     chargerEquipes();
     choisirSeanceDuJour(classes);

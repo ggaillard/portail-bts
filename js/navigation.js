@@ -22,7 +22,7 @@ import { $ } from './socle.js';
 // Trois onglets, trois moments, depuis le 28/09 : En cours, Préparer, Bilan.
 // L'ancienne clé #seance (le suivi d'une séance, qui vit désormais dans En
 // cours) reste comprise, pour qu'un favori ne tombe pas dans le vide.
-var ONGLETS = ["appel", "quest", "ensemble"];
+var ONGLETS = ["accueil", "appel", "quest", "ensemble", "enquetes"];
 var ALIAS = { seance: "appel" };
 
 // ── L'onglet ouvert s'écrit dans l'adresse ────────────────────────────────
@@ -48,7 +48,8 @@ var ALIAS = { seance: "appel" };
 // dit pas ce que dit le bouton, l'historique devient illisible. Les clés, elles,
 // sont celles de l'ADRESSE (#appel, #ensemble, #quest, #seance) et ne bougent
 // pas : un lien mis en favori le 16/09 doit continuer d'ouvrir le bon onglet.
-var TITRES = { appel: "En cours", quest: "Préparer", ensemble: "Bilan" };
+var TITRES = { accueil: "Tableau de bord", appel: "En cours", quest: "Préparer",
+               ensemble: "Suivi des classes", enquetes: "Enquêtes" };
 var TITRE_BASE = document.title;
 
 // Depuis le 28/09, l'adresse d'En cours peut porter la séance suivie :
@@ -76,6 +77,15 @@ var PAGE_TITRES = { preparer: "Préparer", direct: "En direct", bilan: "Bilan" }
 var page = { ouvrir: null, quitter: null };
 var pageCourante = null;      // { id, onglet } quand la page est à l'écran
 
+// Depuis le 03/12, le menu est fait de liens : l'élément actif porte
+// aria-current="page" (le motif d'un menu de navigation), plus aria-selected
+// (celui d'onglets). La classe .actif reste posée pour les feuilles anciennes.
+function marquer(o, actif){
+  if (!o) return;
+  o.classList.toggle("actif", actif);
+  if (actif) o.setAttribute("aria-current", "page"); else o.removeAttribute("aria-current");
+}
+
 function pageDeLAdresse(){
   var m = /^#s\/(\d+|nouvelle)(?:\/(preparer|direct|bilan))?(?:\/([a-z]+))?$/.exec(location.hash || "");
   return m ? { id: m[1], onglet: m[2] || null, sous: m[3] || null } : null;
@@ -102,10 +112,7 @@ function allerSeance(id, onglet, sous, adresse){
 function montrerPage(id, onglet, titre){
   var cle = PAGE_MOMENT[onglet] || "quest";
   ONGLETS.forEach(function(k){
-    var o = $("ong-" + k), actif = (k === cle);
-    o.classList.toggle("actif", actif);
-    o.setAttribute("aria-selected", actif ? "true" : "false");
-    o.tabIndex = actif ? 0 : -1;
+    marquer($("ong-" + k), k === cle);
     $("volet-" + k).hidden = true;
   });
   $("volet-seance").hidden = false;
@@ -124,7 +131,7 @@ function quitterPage(){
 // l'onglet de l'adresse, sinon En cours.
 function ouvrirDepuisLAdresse(){
   var p = pageDeLAdresse();
-  if (!p) { ouvrirOnglet(ongletDeLAdresse() || "appel", "remplacer"); return; }
+  if (!p) { ouvrirOnglet(ongletDeLAdresse() || "accueil", "remplacer"); return; }
   ouvrirOnglet(PAGE_MOMENT[p.onglet] || "appel", "aucun");
   allerSeance(p.id, p.onglet, p.sous, "aucun");
 }
@@ -141,15 +148,11 @@ function ongletDeLAdresse(){
 // il ne faut surtout pas en réécrire un).
 function ouvrirOnglet(cle, adresse){
   cle = ALIAS[cle] || cle;
-  if (ONGLETS.indexOf(cle) < 0) cle = "appel";
+  if (ONGLETS.indexOf(cle) < 0) cle = "accueil";
   quitterPage();
   ONGLETS.forEach(function(k){
-    var o = $("ong-" + k), v = $("volet-" + k);
-    var actif = (k === cle);
-    o.classList.toggle("actif", actif);
-    o.setAttribute("aria-selected", actif ? "true" : "false");
-    // Un seul onglet dans l'ordre de tabulation : les flèches font le reste.
-    o.tabIndex = actif ? 0 : -1;
+    var v = $("volet-" + k), actif = (k === cle);
+    marquer($("ong-" + k), actif);
     v.hidden = !actif;
   });
 
@@ -178,27 +181,24 @@ window.addEventListener("hashchange", function(){
   if ($("espace-ens").hidden) return;   // l'étudiant a ses propres ancres
   var p = pageDeLAdresse();
   if (p) { allerSeance(p.id, p.onglet, p.sous, "aucun"); return; }
-  ouvrirOnglet(ongletDeLAdresse() || "appel", "aucun");
+  ouvrirOnglet(ongletDeLAdresse() || "accueil", "aucun");
 });
 
-ONGLETS.forEach(function(cle, i){
+// Un clic sur un lien du menu : on ouvre la page sans recharger, et on
+// remonte en haut — quitter une page longue pour une courte laissait l'écran
+// au-delà du contenu, qu'on prenait pour une panne. Ctrl/Cmd-clic garde son
+// sens habituel (ouvrir dans un nouvel onglet du navigateur).
+ONGLETS.forEach(function(cle){
   var o = $("ong-" + cle);
-  o.addEventListener("click", function(){
-    ouvrirOnglet(cle);
-    // Sans cela, quitter un onglet long pour un onglet court laisse la page
-    // au-delà de son contenu : l'écran paraît vide et on croit à une panne.
-    var nav = $("onglets-ens");
-    if (nav && nav.getBoundingClientRect().top < 0) {
-      window.scrollTo({ top: nav.offsetTop, behavior: "instant" });
-    }
-  });
-  o.addEventListener("keydown", function(e){
-    var d = e.key === "ArrowRight" ? 1 : (e.key === "ArrowLeft" ? -1 : 0);
-    if (!d) return;
+  if (!o) return;
+  o.addEventListener("click", function(e){
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
     e.preventDefault();
-    var suivant = ONGLETS[(i + d + ONGLETS.length) % ONGLETS.length];
-    ouvrirOnglet(suivant);
-    $("ong-" + suivant).focus();
+    ouvrirOnglet(cle);
+    var cadre = document.querySelector(".ens-pages");
+    if (cadre && cadre.getBoundingClientRect().top < 0) {
+      window.scrollTo({ top: Math.max(0, cadre.offsetTop - 8), behavior: "instant" });
+    }
   });
 });
 

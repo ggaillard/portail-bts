@@ -1,0 +1,63 @@
+/* ── cadre ─────────────────────────────────────────
+   Le gabarit de l'espace enseignant depuis le 03/12/2026 : un menu latéral
+   et des pages, le motif des consoles d'administration (menu à gauche, page
+   à droite, l'élément actif marqué par aria-current="page").
+
+   Avant : trois onglets collants en haut d'une colonne de 52 rem, chacun
+   empilant jusqu'à douze cartes. On ne voyait jamais plus d'une carte à la
+   fois sur un écran de bureau, et rien ne disait où chercher un résultat.
+
+   Bureau (58 rem et plus) : menu fixe de 15 rem, page jusqu'à 72 rem.
+   En dessous : le menu devient une barre horizontale collante, qui défile
+   latéralement — la même que l'ancienne barre d'onglets au téléphone.
+   ───────────────────────────────────────────────────────────────────────── */
+
+body:has(#espace-ens:not([hidden])) .wrap{max-width:90rem}
+body:has(#espace-ens:not([hidden])) header .sub{display:none}
+
+.ens-cadre{display:block}
+.ens-pages{min-width:0}
+
+.ens-menu{display:flex;gap:.25rem;margin:1.2rem 0 1rem;padding:.3rem;
+  border-radius:12px;background:var(--surface-alt);
+  position:sticky;top:0;z-index:20;overflow-x:auto;scrollbar-width:none;
+  box-shadow:0 6px 10px -8px rgba(0,0,0,.18)}
+.ens-menu::-webkit-scrollbar{display:none}
+.ens-lien{display:flex;align-items:center;gap:.6rem;flex:0 0 auto;
+  min-height:44px;padding:.5rem .8rem;border-radius:9px;
+  color:var(--ink-soft);text-decoration:none;font-size:.93rem;line-height:1.2;
+  transition:background .12s,color .12s}
+.ens-lien:hover{background:var(--rule-soft);color:var(--ink)}
+.ens-lien:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ens-lien[aria-current="page"]{background:var(--surface);color:var(--ink);font-weight:600;
+  box-shadow:0 1px 3px rgba(0,0,0,.10)}
+.ens-lien[aria-current="page"] .ens-ico{color:var(--accent)}
+.ens-ico{width:20px;height:20px;flex:0 0 20px;color:var(--ink-faint)}
+.ens-l{display:flex;flex-direction:column}
+.ens-l small{display:none;font-weight:400;font-size:.76rem;color:var(--ink-faint);margin-top:.1rem}
+.ens-lien .ong-p{margin-left:auto}
+
+@media (min-width: 58rem){
+  .ens-cadre{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:1.6rem;align-items:start}
+  .ens-menu{flex-direction:column;position:sticky;top:1rem;margin:1.2rem 0 0;padding:.5rem;
+    overflow:visible;box-shadow:none;border:1px solid var(--rule)}
+  .ens-lien{padding:.6rem .7rem}
+  .ens-l small{display:block}
+  .ens-pages{padding-top:1.2rem;max-width:72rem}
+}
+
+/* La page Enquêtes : les trois cartes, ouvertes, les unes sous les autres. */
+#volet-enquetes > details.card > summary{cursor:pointer}
+
+/* Téléphone : la barre passe en bas de l'écran, sous le pouce (pilote.css
+   la place : #onglets-ens, position fixe). Ici, les cinq liens s'y rangent —
+   l'icône au-dessus, le libellé dessous, sans la ligne d'aide. Les glyphes
+   que pilote.css ajoutait aux trois anciens onglets cèdent la place aux
+   icônes du menu. */
+@media (max-width: 30rem){
+  #onglets-ens .onglet::before{content:none}
+  #onglets-ens .ens-lien{flex:1 1 0;flex-direction:column;justify-content:center;gap:.15rem;
+    min-height:52px;padding:.3rem .1rem;font-size:.66rem;text-align:center;position:relative}
+  #onglets-ens .ens-l{align-items:center}
+  #onglets-ens .ens-lien .ong-p{position:absolute;top:.1rem;right:calc(50% - 1.6rem);margin:0}
+}
